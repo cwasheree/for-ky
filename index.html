@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Valentine's Maze 💖</title>
+<style>
+body {
+    margin: 0;
+    background: radial-gradient(circle at center, #2a003f, #12001f, black);
+    overflow: hidden;
+    font-family: 'Georgia', serif;
+    color: white;
+    text-align: center;
+}
+
+/* Start Screen */
+#startScreen {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, #3a0066, black);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+#startScreen h1 {
+    color: pink;
+    text-shadow: 0 0 20px hotpink;
+}
+
+#startScreen button {
+    padding: 12px 30px;
+    font-size: 18px;
+    border: none;
+    border-radius: 20px;
+    background: pink;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+canvas {
+    display: block;
+    margin: 0 auto;
+    border: 2px solid pink;
+    box-shadow: 0 0 20px pink;
+}
+
+#counter {
+    color: pink;
+    margin: 10px;
+}
+
+/* Envelope Container */
+#envelopeContainer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.6s ease;
+    text-align: center;
+}
+
+#envelopeContainer.show {
+    transform: translate(-50%, -50%) scale(1);
+}
+
+/* Click Hint */
+#clickHint {
+    margin-bottom: 15px;
+    font-size: 18px;
+    color: pink;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 0.5; }
+    50% { opacity: 1; }
+    100% { opacity: 0.5; }
+}
+
+/* Envelope */
+.envelope {
+    position: relative;
+    width: 320px;
+    height: 220px;
+    cursor: pointer;
+    animation: bounce 1.5s infinite;
+}
+
+/* Envelope Body */
+.env-body {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, #ffc0cb, #ff9ecb);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    overflow: hidden;
+}
+
+/* Fold lines */
+.env-body::before,
+.env-body::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: rgba(255,105,180,0.5);
+    top: 50%;
+    transform: translateY(-50%);
+}
+.env-body::after {
+    transform: rotate(45deg);
+    width: 140%;
+    left: -20%;
+    top: 55%;
+}
+
+/* Flap */
+.env-flap {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, #ff69b4, #ff1493);
+    clip-path: polygon(0 0, 50% 60%, 100% 0);
+    transform-origin: top;
+    transition: transform 0.8s ease;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+
+/* Open animation */
+.envelope.open .env-flap {
+    transform: rotateX(180deg);
+}
+
+/* Wax Seal */
+.seal {
+    position: absolute;
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 30px;
+    background: radial-gradient(circle, #ff4da6, #cc0066);
+    border-radius: 50%;
+    padding: 10px;
+    box-shadow: 0 0 15px hotpink;
+    transition: opacity 0.4s ease;
+}
+
+.envelope.open .seal {
+    opacity: 0;
+}
+
+/* Letter Paper */
+.letterPaper {
+    position: absolute;
+    width: 260px;
+    height: 0;
+    background: #fff0f5;
+    top: 20px;
+    left: 30px;
+    overflow: hidden;
+    transition: height 0.8s ease;
+    padding: 0 15px;
+    box-shadow: 0 0 20px hotpink;
+    border-radius: 6px;
+}
+
+.envelope.open .letterPaper {
+    height: 260px;
+    padding-top: 15px;
+}
+
+.letterText {
+    color: #4b003f;
+    font-size: 16px;
+    text-align: left;
+}
+
+/* Bounce */
+@keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>🌸 valentines day game 🌸</h1>
+    <p>collect all the flowers.<br>
+    then find the heart waiting for you.</p>
+    <p>use the arrow keys or WASD 💗</p>
+    <button onclick="startGame()">Play</button>
+</div>
+
+<h2 id="counter">flowers: 0 / 5</h2>
+<canvas id="game" width="500" height="500"></canvas>
+
+<div id="envelopeContainer">
+    <div id="clickHint">click the envelope to open 💌</div>
+    <div class="envelope" onclick="openLetter(this)">
+        <div class="env-body"></div>
+        <div class="env-flap"></div>
+        <div class="seal">💖</div>
+        <div class="letterPaper">
+            <div class="letterText">
+happy valentine's day baby! 💖
+<br>
+<br>
+i love you to pluto and back. i'm
+so grateful for you, and so lucky to have
+you in my life and have your love.
+<br>
+<br>
+thank you for loving me and
+thank you for choosing me.
+<br>
+<br>
+I love you more than words.
+<br>
+<br>
+love always, cas <3
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const counter=document.getElementById("counter");
+const envelopeContainer=document.getElementById("envelopeContainer");
+
+const tileSize=50;
+const rows=10;
+const cols=10;
+
+let flowersCollected=0;
+let heartUnlocked=false;
+let gameStarted=false;
+
+const maze=[
+[1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,1,0,0,0,0,1],
+[1,0,1,0,1,0,1,1,0,1],
+[1,0,1,0,0,0,0,1,0,1],
+[1,0,1,1,1,1,0,1,0,1],
+[1,0,0,0,0,1,0,1,0,1],
+[1,1,1,1,0,1,0,1,0,1],
+[1,0,0,1,0,0,0,1,0,1],
+[1,0,0,0,0,1,0,0,0,1],
+[1,1,1,1,1,1,1,1,1,1]
+];
+
+let flowers=[
+{row:1,col:2},
+{row:3,col:4},
+{row:7,col:2},
+{row:5,col:4},
+{row:8,col:3}
+];
+
+let player={row:1,col:1};
+const goal={row:8,col:8};
+
+function startGame(){
+    document.getElementById("startScreen").style.display="none";
+    gameStarted=true;
+    draw();
+}
+
+function drawMaze(){
+    for(let r=0;r<rows;r++){
+        for(let c=0;c<cols;c++){
+            ctx.fillStyle=maze[r][c]===1?"#ff69b4":"rgba(255,182,193,0.1)";
+            ctx.fillRect(c*tileSize,r*tileSize,tileSize,tileSize);
+        }
+    }
+}
+
+function drawFlowers(){
+    ctx.font="30px Arial";
+    flowers.forEach(f=>{
+        ctx.fillText("🌸",f.col*tileSize+10,f.row*tileSize+35);
+    });
+}
+
+function drawPlayer(){
+    ctx.font="30px Arial";
+    ctx.fillText("💗",player.col*tileSize+10,player.row*tileSize+35);
+}
+
+function drawGoal(){
+    if(heartUnlocked){
+        ctx.font="30px Arial";
+        ctx.shadowColor="hotpink";
+        ctx.shadowBlur=25;
+        ctx.fillText("💚",goal.col*tileSize+10,goal.row*tileSize+35);
+        ctx.shadowBlur=0;
+    }
+}
+
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawMaze();
+    drawFlowers();
+    drawGoal();
+    drawPlayer();
+}
+
+function movePlayer(dr,dc){
+    if(!gameStarted) return;
+    const newRow=player.row+dr;
+    const newCol=player.col+dc;
+    if(maze[newRow][newCol]===0){
+        player.row=newRow;
+        player.col=newCol;
+
+        flowers=flowers.filter(f=>{
+            if(f.row===player.row&&f.col===player.col){
+                flowersCollected++;
+                counter.innerText=`Flowers: ${flowersCollected} / 5`;
+                return false;
+            }
+            return true;
+        });
+
+        if(flowers.length===0) heartUnlocked=true;
+
+        if(heartUnlocked && player.row===goal.row && player.col===goal.col){
+            envelopeContainer.classList.add("show");
+        }
+    }
+    draw();
+}
+
+function openLetter(el){
+    el.classList.add("open");
+    document.getElementById("clickHint").style.display="none";
+}
+
+document.addEventListener("keydown",e=>{
+    if(e.key==="ArrowUp"||e.key==="w") movePlayer(-1,0);
+    if(e.key==="ArrowDown"||e.key==="s") movePlayer(1,0);
+    if(e.key==="ArrowLeft"||e.key==="a") movePlayer(0,-1);
+    if(e.key==="ArrowRight"||e.key==="d") movePlayer(0,1);
+});
+
+draw();
+</script>
+
+</body>
+</html>
